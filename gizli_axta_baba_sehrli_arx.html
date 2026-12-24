@@ -1,0 +1,2136 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gizli Şaxta Baba — Sehrli Çarx</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-deep: #061814;
+      --bg-mid: #0c2c24;
+      --gold: #fbbf24;
+      --gold-dark: #d97706;
+      --crimson: #dc2626;
+      --crimson-dark: #991b1b;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      color: #fefce8;
+      background:
+        radial-gradient(circle at 20% 10%, rgba(220, 38, 38, 0.22), transparent 36%),
+        radial-gradient(circle at 80% 15%, rgba(251, 191, 36, 0.16), transparent 38%),
+        radial-gradient(circle at 50% 85%, rgba(16, 185, 129, 0.18), transparent 45%),
+        linear-gradient(160deg, #051410 0%, #0b261f 52%, #071915 100%);
+      overflow-x: hidden;
+    }
+
+    .font-display {
+      font-family: 'Playfair Display', Georgia, serif;
+    }
+
+    #snowCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .glass-card {
+      background: linear-gradient(145deg, rgba(16, 48, 39, 0.72), rgba(7, 26, 21, 0.84));
+      border: 1px solid rgba(251, 191, 36, 0.24);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .gold-glow {
+      box-shadow: 0 0 28px rgba(251, 191, 36, 0.28), 0 8px 24px rgba(0, 0, 0, 0.4);
+    }
+
+    .btn-spin {
+      background: linear-gradient(135deg, #ef4444 0%, #b91c1c 55%, #991b1b 100%);
+      border: 1px solid rgba(251, 191, 36, 0.55);
+      box-shadow: 0 10px 26px rgba(185, 28, 28, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      transition: transform 0.18s ease, box-shadow 0.2s ease, filter 0.2s ease;
+    }
+
+    .btn-spin:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 32px rgba(220, 38, 38, 0.55), 0 0 18px rgba(251, 191, 36, 0.3);
+      filter: brightness(1.06);
+    }
+
+    .btn-spin:active:not(:disabled) {
+      transform: translateY(1px) scale(0.99);
+    }
+
+    .btn-spin:disabled {
+      opacity: 0.52;
+      cursor: not-allowed;
+      filter: grayscale(0.25);
+    }
+
+    .wheel-stage {
+      position: relative;
+      width: min(100%, 420px);
+      aspect-ratio: 1 / 1;
+      margin-inline: auto;
+    }
+
+    .wheel-outer-ring {
+      position: absolute;
+      inset: -10px;
+      border-radius: 9999px;
+      background: conic-gradient(from 0deg, #b45309, #fde68a, #92400e, #fbbf24, #b45309);
+      opacity: 0.9;
+      box-shadow: 0 0 42px rgba(251, 191, 36, 0.22), 0 24px 60px rgba(0, 0, 0, 0.55);
+      z-index: 1;
+    }
+
+    .wheel-inner-shadow {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 9999px;
+      overflow: hidden;
+      z-index: 2;
+      background: #0a201b;
+    }
+
+    .pointer-wrap {
+      position: absolute;
+      top: -22px;
+      left: 50%;
+      transform: translateX(-50%);
+      transform-origin: 50% 10px;
+      z-index: 10;
+      filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.55));
+      transition: transform 0.08s ease-out;
+    }
+
+    .lights-dot {
+      position: absolute;
+      width: 8px;
+      height: 8px;
+      border-radius: 9999px;
+      transform: translate(-50%, -50%);
+      z-index: 5;
+      pointer-events: none;
+      animation: twinkle 1.8s infinite ease-in-out;
+    }
+
+    @keyframes twinkle {
+      0%, 100% {
+        opacity: 0.45;
+        transform: translate(-50%, -50%) scale(0.85);
+      }
+      50% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1.22);
+      }
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 12, 9, 0.78);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-panel {
+      transform: scale(0.92) translateY(14px);
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .modal-backdrop.open .modal-panel {
+      transform: scale(1) translateY(0);
+    }
+
+    .gift-bounce {
+      animation: giftFloat 2.2s ease-in-out infinite;
+    }
+
+    @keyframes giftFloat {
+      0%, 100% { transform: translateY(0) rotate(-2deg); }
+      50% { transform: translateY(-6px) rotate(2deg); }
+    }
+
+    .reveal-shimmer {
+      background: linear-gradient(90deg, #fde68a, #fbbf24, #ffffff, #fbbf24, #fde68a);
+      background-size: 220% auto;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: shimmer 3s linear infinite;
+    }
+
+    @keyframes shimmer {
+      to { background-position: 220% center; }
+    }
+
+    .spoiler-blur {
+      filter: blur(7px);
+      user-select: none;
+      transition: filter 0.22s ease;
+    }
+
+    .tab-btn {
+      transition: all 0.2s ease;
+    }
+
+    .tab-btn.active {
+      background: linear-gradient(135deg, rgba(251, 191, 36, 0.24), rgba(217, 119, 6, 0.22));
+      color: #fde68a;
+      border-color: rgba(251, 191, 36, 0.52);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+    }
+
+    .toast-container {
+      position: fixed;
+      bottom: 1.25rem;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      pointer-events: none;
+    }
+
+    .toast-item {
+      pointer-events: auto;
+      animation: toastIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(12px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* Decorative top lights string */
+    .garland {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      padding: 0 12px;
+      pointer-events: none;
+    }
+
+    .bulb {
+      width: 10px;
+      height: 14px;
+      border-radius: 50% 50% 60% 60%;
+      animation: bulbGlow 2.4s infinite ease-in-out;
+    }
+
+    @keyframes bulbGlow {
+      0%, 100% { opacity: 0.55; filter: brightness(0.9); }
+      50% { opacity: 1; filter: brightness(1.35); }
+    }
+  </style>
+</head>
+<body class="selection:bg-amber-400/30 selection:text-amber-100">
+  <canvas id="snowCanvas" aria-hidden="true"></canvas>
+
+  <!-- Subtle Holiday Garland -->
+  <div class="garland fixed top-0 inset-x-0 z-10 h-5 opacity-75" id="garland" aria-hidden="true"></div>
+
+  <div class="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 pt-8 pb-16">
+    <!-- Top Header -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-7">
+      <div class="flex items-center gap-3.5">
+        <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-red-600 to-red-900 border border-amber-300/45 flex items-center justify-center shadow-lg shrink-0">
+          <span class="text-2xl" role="img" aria-label="Şaxta Baba">🎅</span>
+        </div>
+        <div>
+          <h1 class="font-display text-2xl sm:text-3xl font-bold tracking-tight text-amber-100 leading-tight">
+            Gizli Şaxta Baba
+          </h1>
+          <p class="text-xs sm:text-sm text-emerald-200/80">
+            Adını yaz, çarxı fırlat və kimin Şaxta Babası olduğunu öyrən!
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 self-start sm:self-auto flex-wrap">
+        <button id="adminToggleBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-emerald-950/75 hover:bg-emerald-900/80 text-amber-200 border border-amber-400/35 transition cursor-pointer" title="Admin panelini aç/bağla">
+          <i data-lucide="lock" id="adminIconLocked" class="w-3.5 h-3.5"></i>
+          <i data-lucide="shield-check" id="adminIconUnlocked" class="w-3.5 h-3.5 hidden"></i>
+          <span id="adminBtnLabel">Admin</span>
+        </button>
+        <button id="serverSettingsBtn" type="button" class="hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-emerald-950/75 hover:bg-emerald-900/80 text-emerald-100 border border-emerald-500/35 transition cursor-pointer" title="Canlı server (Firebase) ayarları">
+          <span id="serverDot" class="w-2 h-2 rounded-full bg-amber-400/70"></span>
+          <span id="serverBtnLabel">Server</span>
+        </button>
+        <button id="shareLinkBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-emerald-950/75 hover:bg-emerald-900/80 text-amber-200 border border-amber-400/30 transition cursor-pointer">
+          <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+          <span>Linki Paylaş</span>
+        </button>
+        <button id="soundToggleBtn" type="button" class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-emerald-950/75 hover:bg-emerald-900/80 text-amber-200 border border-amber-400/30 transition cursor-pointer" title="Səsi aç/bağla" aria-label="Səsi aç/bağla">
+          <i data-lucide="volume-2" id="soundIconOn" class="w-4 h-4"></i>
+          <i data-lucide="volume-x" id="soundIconOff" class="w-4 h-4 hidden"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Single-line Navigation Tabs -->
+    <nav class="flex items-center gap-2 mb-6 overflow-x-auto pb-1" aria-label="Əsas bölmələr">
+      <button type="button" data-tab="wheel" class="tab-btn active shrink-0 inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium border border-emerald-700/50 bg-emerald-950/50 text-emerald-100/80 hover:text-amber-100 cursor-pointer">
+        <i data-lucide="sparkles" class="w-4 h-4"></i>
+        <span>Çarx</span>
+      </button>
+      <button type="button" data-tab="participants" class="tab-btn admin-only hidden shrink-0 inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium border border-emerald-700/50 bg-emerald-950/50 text-emerald-100/80 hover:text-amber-100 cursor-pointer">
+        <i data-lucide="users" class="w-4 h-4"></i>
+        <span>İştirakçılar</span>
+        <span id="badgeRemaining" class="px-1.5 py-0.5 text-[11px] rounded-md bg-amber-400/20 text-amber-200 font-semibold">0</span>
+      </button>
+      <button type="button" data-tab="history" class="tab-btn admin-only hidden shrink-0 inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium border border-emerald-700/50 bg-emerald-950/50 text-emerald-100/80 hover:text-amber-100 cursor-pointer">
+        <i data-lucide="gift" class="w-4 h-4"></i>
+        <span>Tarixçə</span>
+        <span id="badgeHistory" class="px-1.5 py-0.5 text-[11px] rounded-md bg-emerald-400/20 text-emerald-200 font-semibold">0</span>
+      </button>
+    </nav>
+
+    <!-- Progress Strip -->
+    <div class="glass-card rounded-2xl px-4 py-3 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-2.5 h-2.5 rounded-full bg-amber-400 shadow-[0_0_10px_#fbbf24]"></div>
+        <p id="statusSummary" class="text-xs sm:text-sm text-emerald-100/90">Yüklənir...</p>
+      </div>
+      <div class="w-full sm:w-48 h-2 rounded-full bg-emerald-950/90 border border-emerald-700/40 overflow-hidden">
+        <div id="progressBar" class="h-full rounded-full bg-gradient-to-r from-red-500 via-amber-400 to-emerald-400 transition-all duration-500" style="width: 0%"></div>
+      </div>
+    </div>
+
+    <!-- TAB 1: WHEEL -->
+    <section id="tab-wheel" class="grid grid-cols-1 lg:grid-cols-12 gap-7 items-center">
+      <!-- Left Controls -->
+      <div class="lg:col-span-5 order-2 lg:order-1 space-y-4">
+        <div class="glass-card rounded-3xl p-5 sm:p-6">
+          <div class="flex items-center gap-2 mb-4">
+            <span class="text-amber-300"><i data-lucide="user-check" class="w-5 h-5"></i></span>
+            <h2 class="font-display text-xl font-bold text-amber-100">Sənin Adın Nədir?</h2>
+          </div>
+
+          <div class="space-y-3">
+            <div>
+              <label for="playerNameInput" class="block text-xs font-medium text-emerald-200/80 mb-1.5">
+                Öz adını yaz və ya siyahıdan seç
+              </label>
+              <div class="relative">
+                <input
+                  id="playerNameInput"
+                  type="text"
+                  list="playerSuggestions"
+                  autocomplete="off"
+                  placeholder="Məsələn: Aysel"
+                  class="w-full px-4 py-3 rounded-xl bg-emerald-950/85 border border-amber-300/30 text-amber-50 placeholder-emerald-400/45 focus:outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-400/25 text-sm transition"
+                />
+                <datalist id="playerSuggestions"></datalist>
+              </div>
+            </div>
+
+            <!-- Quick chips for players who haven't spun yet -->
+            <div id="quickPickContainer" class="space-y-1.5">
+              <p class="text-[11px] uppercase tracking-wider text-emerald-300/60 font-medium">Hələ fırlatmayanlar</p>
+              <div id="quickPickChips" class="flex flex-wrap gap-1.5"></div>
+            </div>
+
+            <div id="inputFeedback" class="hidden text-xs px-3 py-2 rounded-xl border"></div>
+
+            <button
+              id="spinBtn"
+              type="button"
+              class="btn-spin w-full py-3.5 px-5 rounded-2xl text-white font-semibold text-base flex items-center justify-center gap-2.5 cursor-pointer"
+            >
+              <i data-lucide="refresh-cw" id="spinBtnIcon" class="w-5 h-5"></i>
+              <span id="spinBtnText">Çarxı Fırlat!</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Remaining Pool Card -->
+        <div class="glass-card rounded-3xl p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-semibold text-amber-100 flex items-center gap-2">
+              <i data-lucide="list" class="w-4 h-4 text-amber-300"></i>
+              <span>Çarxdakı Adlar</span>
+            </h3>
+            <span id="poolCountLabel" class="text-xs px-2 py-0.5 rounded-full bg-emerald-900/80 text-emerald-200 border border-emerald-600/40">0 nəfər</span>
+          </div>
+          <div id="wheelPoolChips" class="flex flex-wrap gap-1.5"></div>
+        </div>
+      </div>
+
+      <!-- Right Wheel Stage -->
+      <div class="lg:col-span-7 order-1 lg:order-2 flex flex-col items-center justify-center py-4">
+        <div class="wheel-stage" id="wheelStage">
+          <!-- Pointer -->
+          <div class="pointer-wrap" id="wheelPointer" aria-hidden="true">
+            <svg width="42" height="50" viewBox="0 0 42 50" fill="none">
+              <path d="M21 48L4 12C2.2 8 5.1 3 9.6 3H32.4C36.9 3 39.8 8 38 12L21 48Z" fill="url(#ptrGrad)" stroke="#fef3c7" stroke-width="2.5" />
+              <circle cx="21" cy="14" r="5" fill="#991b1b" stroke="#fde68a" stroke-width="2" />
+              <defs>
+                <linearGradient id="ptrGrad" x1="21" y1="3" x2="21" y2="48" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#fde68a" />
+                  <stop offset="0.55" stop-color="#f59e0b" />
+                  <stop offset="1" stop-color="#b45309" />
+                </linearGradient>
+              </defs>
+            </svg>
+          </div>
+
+          <!-- Outer Golden Frame -->
+          <div class="wheel-outer-ring"></div>
+
+          <!-- Twinkling Rim Lights -->
+          <div id="wheelLights"></div>
+
+          <!-- Canvas Wheel -->
+          <div class="wheel-inner-shadow">
+            <canvas id="wheelCanvas" width="800" height="800" class="w-full h-full block"></canvas>
+          </div>
+
+          <!-- Center Hub Button -->
+          <button
+            id="wheelCenterBtn"
+            type="button"
+            aria-label="Çarxı mərkəzdən fırlat"
+            class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-gradient-to-br from-amber-300 via-amber-500 to-amber-700 border-4 border-amber-50 shadow-[0_0_24px_rgba(251,191,36,0.5),0_8px_20px_rgba(0,0,0,0.5)] z-10 flex items-center justify-center hover:scale-105 active:scale-95 transition cursor-pointer"
+          >
+            <span class="text-2xl sm:text-3xl select-none" aria-hidden="true">🎁</span>
+          </button>
+        </div>
+
+        <p id="wheelHint" class="mt-7 text-center text-xs sm:text-sm text-emerald-200/75 max-w-md">
+          Heç kim öz adını çıxarmır. Ad çıxan kimi avtomatik siyahıdan silinir.
+        </p>
+      </div>
+    </section>
+
+    <!-- TAB 2: PARTICIPANTS -->
+    <section id="tab-participants" class="hidden space-y-5">
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-5">
+        <!-- Add names -->
+        <div class="md:col-span-5 glass-card rounded-3xl p-5 sm:p-6 space-y-4">
+          <div>
+            <h2 class="font-display text-xl font-bold text-amber-100">Siyahını İdarə Et</h2>
+            <p class="text-xs text-emerald-200/75 mt-1">
+              Bir-bir və ya vergül/sətirlə ayıraraq bir neçə ad birdən əlavə et.
+            </p>
+          </div>
+
+          <form id="addSingleForm" class="flex gap-2">
+            <input
+              id="newNameInput"
+              type="text"
+              placeholder="Yeni ad yaz..."
+              class="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl bg-emerald-950/85 border border-amber-300/30 text-amber-50 placeholder-emerald-400/45 focus:outline-none focus:border-amber-400 text-sm"
+            />
+            <button type="submit" class="shrink-0 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-emerald-950 font-semibold text-sm transition cursor-pointer">
+              Əlavə et
+            </button>
+          </form>
+
+          <div class="space-y-2 pt-2 border-t border-emerald-700/40">
+            <label for="bulkNamesInput" class="block text-xs font-medium text-emerald-200/80">
+              Çoxlu ad əlavə et (vergül və ya yeni sətirlə)
+            </label>
+            <textarea
+              id="bulkNamesInput"
+              rows="4"
+              placeholder="Aysel&#10;Rəşad&#10;Leyla&#10;Murad"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-emerald-950/85 border border-amber-300/30 text-amber-50 placeholder-emerald-400/45 focus:outline-none focus:border-amber-400 text-sm resize-y"
+            ></textarea>
+            <div class="flex flex-wrap gap-2">
+              <button id="addBulkBtn" type="button" class="flex-1 py-2.5 px-3 rounded-xl bg-emerald-700/80 hover:bg-emerald-600/90 text-white font-medium text-xs transition cursor-pointer">
+                Hamısını Əlavə Et
+              </button>
+              <button id="loadSampleBtn" type="button" class="py-2.5 px-3 rounded-xl bg-emerald-950/80 hover:bg-emerald-900 text-amber-200 border border-amber-400/30 font-medium text-xs transition cursor-pointer">
+                Nümunə Siyahı
+              </button>
+            </div>
+          </div>
+
+          <div class="pt-2 border-t border-emerald-700/40 flex flex-wrap gap-2">
+            <button id="resetGameBtn" type="button" class="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-red-950/80 hover:bg-red-900/90 text-red-200 border border-red-500/40 font-medium text-xs transition cursor-pointer">
+              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+              <span>Püşkü Sıfırla</span>
+            </button>
+            <button id="clearAllBtn" type="button" class="inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-emerald-950/80 hover:bg-red-950/80 text-emerald-200 hover:text-red-200 border border-emerald-700/50 font-medium text-xs transition cursor-pointer">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              <span>Təmizlə</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Participant List -->
+        <div class="md:col-span-7 glass-card rounded-3xl p-5 sm:p-6">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="font-display text-xl font-bold text-amber-100">Bütün İştirakçılar</h3>
+            <span id="totalPlayersLabel" class="text-xs px-2.5 py-1 rounded-full bg-amber-400/15 text-amber-200 border border-amber-400/30">0 nəfər</span>
+          </div>
+          <div id="participantsList" class="space-y-2 max-h-[420px] overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: HISTORY -->
+    <section id="tab-history" class="hidden space-y-5">
+      <div class="glass-card rounded-3xl p-5 sm:p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
+          <div>
+            <h2 class="font-display text-xl font-bold text-amber-100">Püşk Tarixçəsi</h2>
+            <p class="text-xs text-emerald-200/75 mt-1">
+              Sürpriz pozulmasın deyə cütlüklər gizlədilib. Yalnız ehtiyac olduqda baxın.
+            </p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="toggleAllSpoilersBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-950/80 hover:bg-emerald-900 text-amber-200 border border-amber-400/30 text-xs font-medium transition cursor-pointer">
+              <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+              <span id="toggleAllSpoilersText">Hamısını Göstər</span>
+            </button>
+            <button id="exportJsonBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-950/80 hover:bg-emerald-900 text-emerald-200 border border-emerald-600/40 text-xs font-medium transition cursor-pointer">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>
+              <span>Yüklə (JSON)</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="historyList" class="space-y-2.5"></div>
+      </div>
+
+      <div class="glass-card rounded-2xl p-4 sm:p-5 text-xs sm:text-sm text-emerald-200/80 flex items-start gap-3">
+        <i data-lucide="info" class="w-5 h-5 text-amber-300 shrink-0 mt-0.5"></i>
+        <p>
+          Uzaqdan oynamaq üçün hər kəs öz növbəsini fırlatdıqdan sonra
+          <strong class="text-amber-200">“Linki Paylaş”</strong> düyməsini sıxaraq yenilənmiş linki növbəti dostuna göndərə bilər — qalan siyahı və püşk tarixçəsi linkin içində avtomatik saxlanılır.
+        </p>
+      </div>
+    </section>
+  </div>
+
+  <!-- Reveal Modal -->
+  <div id="revealModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="revealTitle">
+    <div class="modal-panel glass-card gold-glow rounded-3xl max-w-md w-full p-6 sm:p-7 text-center relative overflow-hidden">
+      <div class="absolute -top-16 -right-16 w-36 h-36 bg-amber-400/15 rounded-full blur-2xl pointer-events-none"></div>
+      <div class="absolute -bottom-16 -left-16 w-36 h-36 bg-red-500/15 rounded-full blur-2xl pointer-events-none"></div>
+
+      <div class="gift-bounce text-6xl mb-3 select-none" aria-hidden="true">🎁</div>
+      <p id="revealSubtitle" class="text-xs uppercase tracking-[0.2em] text-amber-300 font-semibold mb-1">
+        Təbriklər!
+      </p>
+      <h2 id="revealTitle" class="font-display text-lg text-emerald-100/90 mb-3">
+        Sənin hədiyyə alacağın şəxs:
+      </h2>
+
+      <div class="my-4 py-4 px-5 rounded-2xl bg-emerald-950/80 border border-amber-400/45 shadow-inner">
+        <p id="revealWinnerName" class="font-display text-3xl sm:text-4xl font-extrabold reveal-shimmer break-words">
+          —
+        </p>
+      </div>
+
+      <p class="text-xs text-emerald-200/75 mb-5">
+        Bu ad çarxdan silindi! Növbəti dostun görməsin deyə nəticəni yadda saxla və bağla.
+      </p>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-3">
+        <button id="copyResultBtn" type="button" class="inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-emerald-900/90 hover:bg-emerald-800 text-emerald-100 border border-emerald-600/50 text-xs font-medium transition cursor-pointer">
+          <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+          <span>Nəticəni Kopyala</span>
+        </button>
+        <button id="copyNextLinkBtn" type="button" class="inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-400/40 text-xs font-medium transition cursor-pointer">
+          <i data-lucide="link" class="w-3.5 h-3.5"></i>
+          <span>Növbəti Linki Kopyala</span>
+        </button>
+      </div>
+
+      <button id="closeRevealBtn" type="button" class="btn-spin w-full py-3 rounded-xl text-white font-semibold text-sm cursor-pointer">
+        Gizlət və Növbətiyə Keç
+      </button>
+    </div>
+  </div>
+
+  <!-- Confirm Modal (replaces native confirm()) -->
+  <div id="confirmModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal-panel glass-card rounded-3xl max-w-sm w-full p-6 text-center">
+      <div class="w-12 h-12 rounded-2xl bg-red-500/20 border border-red-400/40 text-red-300 flex items-center justify-center mx-auto mb-3">
+        <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+      </div>
+      <h3 id="confirmTitle" class="font-display text-xl font-bold text-amber-100 mb-2">Əminsən?</h3>
+      <p id="confirmMessage" class="text-sm text-emerald-100/80 mb-5"></p>
+      <div class="flex gap-2.5">
+        <button id="confirmCancelBtn" type="button" class="flex-1 py-2.5 rounded-xl bg-emerald-950/90 hover:bg-emerald-900 text-emerald-100 border border-emerald-700/60 text-sm font-medium transition cursor-pointer">
+          Ləğv et
+        </button>
+        <button id="confirmOkBtn" type="button" class="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-sm font-semibold transition cursor-pointer">
+          Bəli, et
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Server Sync Modal (Firebase Realtime Database REST) -->
+  <div id="serverModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="serverModalTitle">
+    <div class="modal-panel glass-card rounded-3xl max-w-md w-full p-6 space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h3 id="serverModalTitle" class="font-display text-xl font-bold text-amber-100">Canlı Server (Firebase)</h3>
+          <p class="text-xs text-emerald-200/75 mt-1">
+            Digər telefonlarda da eyni vaxtda işləsin və link qısa qalsın.
+          </p>
+        </div>
+        <button id="closeServerModalBtn" type="button" class="p-1.5 rounded-lg text-emerald-300/70 hover:text-white hover:bg-emerald-800/60 transition cursor-pointer" aria-label="Bağla">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div id="serverStatusBanner" class="text-xs px-3 py-2 rounded-xl border border-amber-400/30 bg-amber-950/40 text-amber-100">
+        Hazırda lokal rejimdəsən. Canlı sinxronlaşdırma üçün Firebase URL daxil et.
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label for="firebaseUrlInput" class="block text-xs font-medium text-emerald-200/85 mb-1">
+            Firebase Realtime Database URL
+          </label>
+          <input
+            id="firebaseUrlInput"
+            type="url"
+            placeholder="https://proyekt-default-rtdb.firebaseio.com"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-emerald-950/90 border border-amber-300/30 text-amber-50 placeholder-emerald-400/45 focus:outline-none focus:border-amber-400 text-xs sm:text-sm"
+          />
+        </div>
+        <div>
+          <label for="roomIdInput" class="block text-xs font-medium text-emerald-200/85 mb-1">
+            Otaq kodu (Room ID)
+          </label>
+          <input
+            id="roomIdInput"
+            type="text"
+            placeholder="dostlar"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-emerald-950/90 border border-amber-300/30 text-amber-50 placeholder-emerald-400/45 focus:outline-none focus:border-amber-400 text-xs sm:text-sm"
+          />
+        </div>
+      </div>
+
+      <div class="text-[11px] leading-relaxed text-emerald-200/75 bg-emerald-950/60 border border-emerald-700/40 rounded-xl p-3 space-y-1">
+        <p class="font-semibold text-amber-200">1 dəqiqəyə qoşulma:</p>
+        <p>1. <strong>console.firebase.google.com</strong> saytında pulsuz proyekt aç.</p>
+        <p>2. <strong>Realtime Database</strong> yarat (Test mode) və linki kopyala.</p>
+        <p>3. Həmin linki bura yapışdır və ya GitHub-a yükləməzdən əvvəl kodda <code>FIREBASE_DB_URL</code> içinə yaz.</p>
+      </div>
+
+      <div class="flex gap-2">
+        <button id="connectServerBtn" type="button" class="flex-1 py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-emerald-950 font-semibold text-sm transition cursor-pointer">
+          Qoşul və Sinxronlaşdır
+        </button>
+        <button id="disconnectServerBtn" type="button" class="hidden py-2.5 px-3 rounded-xl bg-red-950/80 hover:bg-red-900 text-red-200 border border-red-500/40 text-xs font-medium transition cursor-pointer">
+          Ayır
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Admin PIN Modal -->
+  <div id="adminModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="adminModalTitle">
+    <div class="modal-panel glass-card rounded-3xl max-w-sm w-full p-6 space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h3 id="adminModalTitle" class="font-display text-xl font-bold text-amber-100">Admin Girişi</h3>
+          <p class="text-xs text-emerald-200/75 mt-1">
+            Siyahını idarə etmək və tarixçəyə baxmaq üçün şifrəni daxil et.
+          </p>
+        </div>
+        <button id="closeAdminModalBtn" type="button" class="p-1.5 rounded-lg text-emerald-300/70 hover:text-white hover:bg-emerald-800/60 transition cursor-pointer" aria-label="Bağla">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <form id="adminPinForm" class="space-y-3">
+        <input
+          id="adminPinInput"
+          type="password"
+          inputmode="numeric"
+          autocomplete="off"
+          placeholder="Admin şifrəsi"
+          class="w-full px-4 py-3 rounded-xl bg-emerald-950/90 border border-amber-300/35 text-amber-50 placeholder-emerald-400/45 focus:outline-none focus:border-amber-400 text-sm tracking-widest text-center"
+        />
+        <p id="adminPinError" class="hidden text-xs text-red-300 text-center">Şifrə yanlışdır.</p>
+        <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-emerald-950 font-semibold text-sm transition cursor-pointer">
+          Daxil ol
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toasts -->
+  <div id="toastContainer"   class="toast-container" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // GitHub Pages-də bütün telefonların avtomatik qoşulması üçün Firebase URL-ni bura yaz:
+      // Məsələn: const FIREBASE_DB_URL = 'https://proyekt-default-rtdb.firebaseio.com';
+      const FIREBASE_DB_URL = 'https://secret-santa-1bd8b-default-rtdb.firebaseio.com';
+      // Admin şifrəsini buradan istədiyin koda dəyişə bilərsən:
+      const ADMIN_PIN = '2026';
+      const DEFAULT_ROOM_ID = 'umumi';
+
+      const STORAGE_KEY = 'gizli_saxta_baba_v1';
+      const SERVER_CONFIG_KEY = 'gizli_saxta_baba_server_v1';
+      const DEFAULT_NAMES = [
+        'Aysel', 'Rəşad', 'Leyla', 'Murad',
+        'Nərgiz', 'Tural', 'Günel', 'Kənan'
+      ];
+
+      const WHEEL_PALETTE = [
+        { fill: '#991b1b', text: '#fef3c7' }, // Crimson
+        { fill: '#0f4c3a', text: '#fefce8' }, // Pine
+        { fill: '#b45309', text: '#fefce8' }, // Warm Gold
+        { fill: '#7f1d1d', text: '#fde68a' }, // Burgundy
+        { fill: '#115e59', text: '#fefce8' }, // Frosted Teal
+        { fill: '#be123c', text: '#fefce8' }  // Berry Red
+      ];
+
+      // App State
+      let state = {
+        allNames: [],
+        availableNames: [],
+        history: [], // { id, giver, receiver, timestamp }
+        soundEnabled: true
+      };
+
+      let currentAngle = 0; // radians
+      let isSpinning = false;
+      let animFrameId = null;
+      let lastPointerIndex = -1;
+      let revealedIds = new Set();
+      let allSpoilersVisible = false;
+      let latestResult = null;
+      let confirmAction = null;
+      let audioCtx = null;
+      let editingName = null;
+      let serverConfig = { dbUrl: '', roomId: DEFAULT_ROOM_ID };
+      let syncTimerId = null;
+      let lastRemoteUpdatedAt = 0;
+      let isSyncing = false;
+      let isAdmin = false;
+      try { isAdmin = sessionStorage.getItem('gizli_saxta_baba_admin') === '1'; } catch (e) {}
+
+      // DOM Helpers
+      const $ = (id) => document.getElementById(id);
+
+      const normalizeName = (name) => name.trim().replace(/\s+/g, ' ');
+      const sameName = (a, b) => a.toLocaleLowerCase('az') === b.toLocaleLowerCase('az');
+
+      // Compact UTF-8 URL hash encoding/decoding (shrinks link size drastically)
+      function toBase64Url(str) {
+        const bytes = new TextEncoder().encode(str);
+        let binary = '';
+        bytes.forEach((b) => { binary += String.fromCharCode(b); });
+        return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      }
+
+      function fromBase64Url(b64url) {
+        let b64 = b64url.replace(/-/g, '+').replace(/_/g, '/');
+        while (b64.length % 4) b64 += '=';
+        const binary = atob(b64);
+        const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
+        return new TextDecoder().decode(bytes);
+      }
+
+      function encodeStateForHash() {
+        try {
+          const all = state.allNames;
+          const isDefaultStart =
+            state.history.length === 0 &&
+            all.length === DEFAULT_NAMES.length &&
+            all.every((n, i) => n === DEFAULT_NAMES[i]) &&
+            state.availableNames.length === all.length;
+          if (isDefaultStart) return '';
+
+          const nameIdx = new Map();
+          all.forEach((n, i) => nameIdx.set(n.toLocaleLowerCase('az'), i));
+
+          const pairs = state.history
+            .map((h) => {
+              const g = nameIdx.get(h.giver.toLocaleLowerCase('az'));
+              const r = nameIdx.get(h.receiver.toLocaleLowerCase('az'));
+              return g !== undefined && r !== undefined ? `${g}-${r}` : null;
+            })
+            .filter(Boolean)
+            .join('.');
+
+          const availSet = new Set(state.availableNames.map((n) => n.toLocaleLowerCase('az')));
+          const availMask = all.map((n) => (availSet.has(n.toLocaleLowerCase('az')) ? '1' : '0')).join('');
+          const packed = `${all.join('|')}~${pairs}~${availMask}`;
+          return toBase64Url(packed);
+        } catch (e) {
+          return '';
+        }
+      }
+
+      function decodeStateFromHash() {
+        try {
+          const hash = window.location.hash || '';
+          if (hash.startsWith('#c=')) {
+            const raw = fromBase64Url(hash.slice(3));
+            const parts = raw.split('~');
+            if (parts.length < 2) return null;
+            const allNames = parts[0].split('|').map((n) => normalizeName(n)).filter(Boolean);
+            if (allNames.length === 0) return null;
+            const pairsStr = parts[1] || '';
+            const maskStr = parts[2] || '';
+            const history = pairsStr
+              ? pairsStr.split('.').map((pair, idx) => {
+                  const [gStr, rStr] = pair.split('-');
+                  const g = allNames[Number(gStr)];
+                  const r = allNames[Number(rStr)];
+                  if (!g || !r) return null;
+                  return { id: 'h_' + idx + '_' + Date.now(), giver: g, receiver: r, timestamp: Date.now() };
+                }).filter(Boolean)
+              : [];
+            let availableNames;
+            if (maskStr.length === allNames.length) {
+              availableNames = allNames.filter((_, i) => maskStr[i] === '1');
+            } else {
+              const taken = new Set(history.map((h) => h.receiver.toLocaleLowerCase('az')));
+              availableNames = allNames.filter((n) => !taken.has(n.toLocaleLowerCase('az')));
+            }
+            return { allNames, availableNames, history, soundEnabled: true };
+          }
+          // Backward compatibility for legacy #s= links
+          if (!hash.startsWith('#s=')) return null;
+          const json = fromBase64Url(hash.slice(3));
+          const parsed = JSON.parse(json);
+          if (!Array.isArray(parsed.a) || !Array.isArray(parsed.v)) return null;
+          const history = Array.isArray(parsed.h)
+            ? parsed.h.map((row, idx) => ({
+                id: 'h_' + idx + '_' + (row[2] || Date.now()),
+                giver: String(row[0] || ''),
+                receiver: String(row[1] || ''),
+                timestamp: Number(row[2] || Date.now())
+              }))
+            : [];
+          return {
+            allNames: parsed.a.map((n) => normalizeName(String(n))).filter(Boolean),
+            availableNames: parsed.v.map((n) => normalizeName(String(n))).filter(Boolean),
+            history,
+            soundEnabled: true
+          };
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function sanitizeDbUrl(url) {
+        return String(url || '').trim().replace(/\/+$/, '');
+      }
+
+      function sanitizeRoomId(id) {
+        const cleaned = String(id || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '');
+        return cleaned || DEFAULT_ROOM_ID;
+      }
+
+      function getRoomEndpoint() {
+        if (!serverConfig.dbUrl) return '';
+        return `${serverConfig.dbUrl}/secretSantaRooms/${serverConfig.roomId}.json`;
+      }
+
+      function isServerEnabled() {
+        return Boolean(serverConfig.dbUrl && /^https:\/\//i.test(serverConfig.dbUrl));
+      }
+
+      function loadServerConfig() {
+        const params = new URLSearchParams(window.location.search);
+        const urlRoom = params.get('room');
+        let saved = { dbUrl: '', roomId: DEFAULT_ROOM_ID };
+        try {
+          const raw = localStorage.getItem(SERVER_CONFIG_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object') {
+              saved.dbUrl = sanitizeDbUrl(parsed.dbUrl);
+              saved.roomId = sanitizeRoomId(parsed.roomId);
+            }
+          }
+        } catch (e) {}
+        serverConfig.dbUrl = sanitizeDbUrl(FIREBASE_DB_URL) || saved.dbUrl;
+        serverConfig.roomId = urlRoom ? sanitizeRoomId(urlRoom) : saved.roomId;
+      }
+
+      function saveServerConfig() {
+        try {
+          localStorage.setItem(SERVER_CONFIG_KEY, JSON.stringify(serverConfig));
+        } catch (e) {}
+      }
+
+      function updateServerBadge() {
+        const dot = $('serverDot');
+        const label = $('serverBtnLabel');
+        const banner = $('serverStatusBanner');
+        const disconnectBtn = $('disconnectServerBtn');
+        if (!dot || !label) return;
+
+        if (isServerEnabled()) {
+          dot.className = 'w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]';
+          label.textContent = `Canlı · ${serverConfig.roomId}`;
+          if (banner) {
+            banner.className = 'text-xs px-3 py-2 rounded-xl border border-emerald-400/40 bg-emerald-950/60 text-emerald-100';
+            banner.textContent = `Qoşuludur: "${serverConfig.roomId}" otağı canlı sinxronlaşır.`;
+          }
+          if (disconnectBtn) disconnectBtn.classList.remove('hidden');
+        } else {
+          dot.className = 'w-2 h-2 rounded-full bg-amber-400/70';
+          label.textContent = 'Server';
+          if (banner) {
+            banner.className = 'text-xs px-3 py-2 rounded-xl border border-amber-400/30 bg-amber-950/40 text-amber-100';
+            banner.textContent = 'Hazırda lokal rejimdəsən. Canlı sinxronlaşdırma üçün Firebase URL daxil et.';
+          }
+          if (disconnectBtn) disconnectBtn.classList.add('hidden');
+        }
+      }
+
+      function buildShareableUrl() {
+        if (isServerEnabled()) {
+          const base = `${window.location.origin}${window.location.pathname}`;
+          return serverConfig.roomId === DEFAULT_ROOM_ID
+            ? base
+            : `${base}?room=${encodeURIComponent(serverConfig.roomId)}`;
+        }
+        saveState(true);
+        return window.location.href;
+      }
+
+      async function pushStateToServer() {
+        const endpoint = getRoomEndpoint();
+        if (!endpoint) return false;
+        try {
+          const payload = {
+            allNames: state.allNames,
+            availableNames: state.availableNames,
+            history: state.history,
+            updatedAt: Date.now()
+          };
+          lastRemoteUpdatedAt = payload.updatedAt;
+          const res = await fetch(endpoint, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          return true;
+        } catch (e) {
+          showToast('Serverə yazmaq alınmadı. Firebase qaydalarını yoxla.', 'error');
+          return false;
+        }
+      }
+
+      async function pullStateFromServer(silent = true) {
+        const endpoint = getRoomEndpoint();
+        if (!endpoint || isSyncing || isSpinning) return false;
+        isSyncing = true;
+        try {
+          const res = await fetch(endpoint, { cache: 'no-store' });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const data = await res.json();
+          if (data && Array.isArray(data.allNames)) {
+            const remoteTs = Number(data.updatedAt || 0);
+            if (!silent || remoteTs > lastRemoteUpdatedAt) {
+              lastRemoteUpdatedAt = remoteTs || Date.now();
+              state.allNames = data.allNames.map((n) => normalizeName(String(n))).filter(Boolean);
+              state.availableNames = Array.isArray(data.availableNames)
+                ? data.availableNames.map((n) => normalizeName(String(n))).filter(Boolean)
+                : [];
+              state.history = Array.isArray(data.history) ? data.history : [];
+              try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+              } catch (e) {}
+              renderAll();
+            }
+            return true;
+          } else if (!silent) {
+            // Room is empty on server — initialize it with current local state
+            await pushStateToServer();
+            showToast('Yeni otaq serverdə yaradıldı! 🎉', 'success');
+            return true;
+          }
+          return false;
+        } catch (e) {
+          if (!silent) {
+            showToast('Serverə qoşulmaq alınmadı. URL və interneti yoxla.', 'error');
+          }
+          return false;
+        } finally {
+          isSyncing = false;
+        }
+      }
+
+      function startPolling() {
+        if (syncTimerId) {
+          clearInterval(syncTimerId);
+          syncTimerId = null;
+        }
+        if (isServerEnabled()) {
+          syncTimerId = setInterval(() => {
+            pullStateFromServer(true);
+          }, 4000);
+        }
+      }
+
+      function loadState() {
+        const fromHash = decodeStateFromHash();
+        if (fromHash && fromHash.allNames.length > 0) {
+          state = fromHash;
+          saveState(false);
+          showToast('Paylaşılmış oyun linki yükləndi! 🎄', 'success');
+          return;
+        }
+
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed.allNames) && parsed.allNames.length > 0) {
+              state = {
+                allNames: parsed.allNames,
+                availableNames: Array.isArray(parsed.availableNames) ? parsed.availableNames : [...parsed.allNames],
+                history: Array.isArray(parsed.history) ? parsed.history : [],
+                soundEnabled: parsed.soundEnabled !== false
+              };
+              return;
+            }
+          }
+        } catch (e) {
+          // ignore storage errors
+        }
+
+        state = {
+          allNames: [...DEFAULT_NAMES],
+          availableNames: [...DEFAULT_NAMES],
+          history: [],
+          soundEnabled: true
+        };
+      }
+
+      function saveState(updateHash = true) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          // ignore storage errors
+        }
+        if (isServerEnabled()) {
+          try {
+            const cleanUrl = window.location.pathname + (serverConfig.roomId === DEFAULT_ROOM_ID ? '' : `?room=${encodeURIComponent(serverConfig.roomId)}`);
+            window.history.replaceState(null, '', cleanUrl);
+          } catch (e) {}
+          if (updateHash) {
+            pushStateToServer();
+          }
+          return;
+        }
+        if (updateHash) {
+          try {
+            const encoded = encodeStateForHash();
+            window.history.replaceState(null, '', encoded ? '#c=' + encoded : window.location.pathname + window.location.search);
+          } catch (e) {
+            // ignore history errors
+          }
+        }
+      }
+
+      // Web Audio API Synthesized Sounds (no external audio files)
+      function ensureAudioCtx() {
+        if (!state.soundEnabled) return null;
+        try {
+          if (!audioCtx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return null;
+            audioCtx = new AudioCtx();
+          }
+          if (audioCtx.state === 'suspended') {
+            audioCtx.resume().catch(() => {});
+          }
+          return audioCtx;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function playTickSound() {
+        const ctx = ensureAudioCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(780, now);
+        osc.frequency.exponentialRampToValueAtTime(260, now + 0.035);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.045);
+      }
+
+      function playWinChime() {
+        const ctx = ensureAudioCtx();
+        if (!ctx) return;
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((freq, i) => {
+          const now = ctx.currentTime + i * 0.11;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.11, now + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.48);
+        });
+      }
+
+      // Copy utility with execCommand fallback
+      function copyText(text, successMsg) {
+        if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard.writeText(text)
+            .then(() => showToast(successMsg, 'success'))
+            .catch(() => fallbackCopy(text, successMsg));
+        } else {
+          fallbackCopy(text, successMsg);
+        }
+      }
+
+      function fallbackCopy(text, successMsg) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.left = '-9999px';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          showToast(successMsg, 'success');
+        } catch (e) {
+          showToast('Kopyalama alınmadı, mətni əl ilə seçin.', 'error');
+        }
+      }
+
+      // Toast Notification
+      function showToast(message, type = 'info') {
+        const container = $('toastContainer');
+        const el = document.createElement('div');
+        const styles = {
+          success: 'bg-emerald-900/95 border-emerald-400/50 text-emerald-50',
+          error: 'bg-red-950/95 border-red-400/50 text-red-100',
+          info: 'bg-amber-950/95 border-amber-400/50 text-amber-50'
+        };
+        el.className = `toast-item px-4 py-2.5 rounded-xl border shadow-xl text-xs sm:text-sm font-medium backdrop-blur-md ${styles[type] || styles.info}`;
+        el.textContent = message;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transform = 'translateY(8px)';
+          el.style.transition = 'all 0.25s ease';
+          setTimeout(() => el.remove(), 260);
+        }, 2800);
+      }
+
+      // Confirm Modal
+      function openConfirm(title, message, onConfirm) {
+        $('confirmTitle').textContent = title;
+        $('confirmMessage').textContent = message;
+        confirmAction = onConfirm;
+        $('confirmModal').classList.add('open');
+      }
+
+      function closeConfirm() {
+        $('confirmModal').classList.remove('open');
+        confirmAction = null;
+      }
+
+      // Decorative Garland & Wheel Lights
+      function buildGarland() {
+        const g = $('garland');
+        const colors = ['#ef4444', '#fbbf24', '#10b981', '#fde68a', '#f43f5e'];
+        const count = 18;
+        g.innerHTML = '';
+        for (let i = 0; i < count; i++) {
+          const bulb = document.createElement('span');
+          bulb.className = 'bulb';
+          const c = colors[i % colors.length];
+          bulb.style.background = c;
+          bulb.style.boxShadow = `0 0 12px ${c}`;
+          bulb.style.animationDelay = `${(i * 0.22).toFixed(2)}s`;
+          g.appendChild(bulb);
+        }
+      }
+
+      function buildWheelLights() {
+        const container = $('wheelLights');
+        container.innerHTML = '';
+        const count = 16;
+        for (let i = 0; i < count; i++) {
+          const angle = (i / count) * Math.PI * 2;
+          const x = 50 + Math.cos(angle) * 51.2;
+          const y = 50 + Math.sin(angle) * 51.2;
+          const dot = document.createElement('span');
+          dot.className = 'lights-dot';
+          const color = i % 2 === 0 ? '#fef08a' : '#fca5a5';
+          dot.style.left = `${x}%`;
+          dot.style.top = `${y}%`;
+          dot.style.background = color;
+          dot.style.boxShadow = `0 0 8px ${color}`;
+          dot.style.animationDelay = `${(i * 0.12).toFixed(2)}s`;
+          container.appendChild(dot);
+        }
+      }
+
+      // Snowfall Animation
+      function initSnow() {
+        const canvas = $('snowCanvas');
+        const ctx = canvas.getContext('2d');
+        let width = (canvas.width = window.innerWidth);
+        let height = (canvas.height = window.innerHeight);
+
+        const flakes = Array.from({ length: 65 }, () => ({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          r: Math.random() * 2.6 + 0.8,
+          d: Math.random() * 0.8 + 0.35,
+          drift: Math.random() * 0.7 - 0.35,
+          alpha: Math.random() * 0.55 + 0.2
+        }));
+
+        window.addEventListener('resize', () => {
+          width = canvas.width = window.innerWidth;
+          height = canvas.height = window.innerHeight;
+        });
+
+        function renderSnow() {
+          ctx.clearRect(0, 0, width, height);
+          for (const f of flakes) {
+            ctx.beginPath();
+            ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(255, 252, 235, ${f.alpha})`;
+            ctx.fill();
+            f.y += f.d;
+            f.x += f.drift + Math.sin(f.y * 0.01) * 0.25;
+            if (f.y > height + 10) {
+              f.y = -10;
+              f.x = Math.random() * width;
+            }
+            if (f.x > width + 10) f.x = -10;
+            if (f.x < -10) f.x = width + 10;
+          }
+          requestAnimationFrame(renderSnow);
+        }
+        renderSnow();
+      }
+
+      // Draw Canvas Wheel
+      function drawWheel() {
+        const canvas = $('wheelCanvas');
+        const ctx = canvas.getContext('2d');
+        const size = canvas.width;
+        const cx = size / 2;
+        const cy = size / 2;
+        const radius = size / 2 - 14;
+        const names = state.availableNames;
+
+        ctx.clearRect(0, 0, size, size);
+
+        if (names.length === 0) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+          ctx.fillStyle = '#0d2b24';
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(251, 191, 36, 0.35)';
+          ctx.lineWidth = 6;
+          ctx.stroke();
+          ctx.fillStyle = '#fde68a';
+          ctx.font = '700 34px "Playfair Display", Georgia, serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('Bütün adlar çıxdı! 🎉', cx, cy - 64);
+          ctx.restore();
+          return;
+        }
+
+        const slice = (Math.PI * 2) / names.length;
+
+        names.forEach((name, i) => {
+          const start = currentAngle + i * slice;
+          const end = start + slice;
+          const palette = WHEEL_PALETTE[i % WHEEL_PALETTE.length];
+
+          // Slice wedge
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.arc(cx, cy, radius, start, end);
+          ctx.closePath();
+          ctx.fillStyle = palette.fill;
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(253, 230, 138, 0.55)';
+          ctx.lineWidth = 4;
+          ctx.stroke();
+
+          // Subtle inner gradient sheen
+          ctx.save();
+          ctx.clip();
+          const grad = ctx.createRadialGradient(cx, cy, 40, cx, cy, radius);
+          grad.addColorStop(0, 'rgba(0, 0, 0, 0.25)');
+          grad.addColorStop(0.7, 'rgba(255, 255, 255, 0.04)');
+          grad.addColorStop(1, 'rgba(0, 0, 0, 0.28)');
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, size, size);
+          ctx.restore();
+
+          // Name text
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(start + slice / 2);
+          ctx.textAlign = 'right';
+          ctx.textBaseline = 'middle';
+          ctx.fillStyle = palette.text;
+          const fontSize = names.length > 14 ? 22 : names.length > 9 ? 28 : 34;
+          ctx.font = `700 ${fontSize}px Inter, system-ui, sans-serif`;
+          ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
+          ctx.shadowBlur = 6;
+          const maxText = name.length > 15 ? name.slice(0, 14) + '…' : name;
+          ctx.fillText(maxText, radius - 42, 0);
+          ctx.restore();
+        });
+
+        // Outer rim border
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 8;
+        ctx.stroke();
+
+        // Peg studs between slices
+        for (let i = 0; i < names.length; i++) {
+          const pegAngle = currentAngle + i * slice;
+          const px = cx + Math.cos(pegAngle) * (radius - 2);
+          const py = cy + Math.sin(pegAngle) * (radius - 2);
+          ctx.beginPath();
+          ctx.arc(px, py, 7, 0, Math.PI * 2);
+          ctx.fillStyle = '#fef3c7';
+          ctx.fill();
+          ctx.strokeStyle = '#92400e';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+      }
+
+      // Compute which slice index is currently under top pointer (-PI/2)
+      function getPointerSliceIndex(angle, count) {
+        if (count <= 0) return -1;
+        const slice = (Math.PI * 2) / count;
+        const pointer = -Math.PI / 2;
+        const rel = ((pointer - angle) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+        return Math.floor(rel / slice) % count;
+      }
+
+      // Smart target picker: excludes self & prevents 1-person self-draw deadlock when possible
+      function pickValidTargetIndex(giverName) {
+        const avail = state.availableNames;
+        const validIndices = [];
+        avail.forEach((n, idx) => {
+          if (!sameName(n, giverName)) validIndices.push(idx);
+        });
+
+        if (validIndices.length === 0) return -1;
+
+        // Avoid deadlock when 2 people remain to spin and 1 of them is also in availableNames
+        const giversAlreadySpun = new Set(state.history.map((h) => h.giver.toLocaleLowerCase('az')));
+        const remainingGivers = state.allNames.filter((n) => !giversAlreadySpun.has(n.toLocaleLowerCase('az')));
+
+        if (remainingGivers.length === 2 && avail.length === 2) {
+          const otherGiver = remainingGivers.find((n) => !sameName(n, giverName));
+          if (otherGiver) {
+            const mustPickIdx = avail.findIndex((n) => sameName(n, otherGiver));
+            if (mustPickIdx !== -1 && validIndices.includes(mustPickIdx)) {
+              return mustPickIdx;
+            }
+          }
+        }
+
+        return validIndices[Math.floor(Math.random() * validIndices.length)];
+      }
+
+      function setFeedback(text, kind = 'error') {
+        const el = $('inputFeedback');
+        if (!text) {
+          el.classList.add('hidden');
+          el.textContent = '';
+          return;
+        }
+        el.className = kind === 'error'
+          ? 'text-xs px-3 py-2 rounded-xl border bg-red-950/75 border-red-400/40 text-red-200'
+          : 'text-xs px-3 py-2 rounded-xl border bg-emerald-950/75 border-emerald-400/40 text-emerald-200';
+        el.textContent = text;
+        el.classList.remove('hidden');
+      }
+
+      function handleSpin() {
+        if (isSpinning) return;
+        ensureAudioCtx();
+        setFeedback('');
+
+        const rawName = $('playerNameInput').value;
+        const giver = normalizeName(rawName);
+
+        if (!giver) {
+          setFeedback('Zəhmət olmasa əvvəlcə öz adını yaz və ya siyahıdan seç.');
+          $('playerNameInput').focus();
+          return;
+        }
+
+        if (state.availableNames.length === 0) {
+          setFeedback('Çarxda artıq ad qalmayıb. Püşk tamamlanıb!');
+          return;
+        }
+
+        const inRoster = state.allNames.some((n) => sameName(n, giver));
+        if (!inRoster) {
+          setFeedback('Bu ad iştirakçılar siyahısında yoxdur. Adını düzgün yaz və ya adminlə əlaqə saxla.');
+          return;
+        }
+
+        const alreadySpun = state.history.find((h) => sameName(h.giver, giver));
+        if (alreadySpun) {
+          setFeedback(`${alreadySpun.giver} artıq çarxı fırladıb!`);
+          return;
+        }
+
+        const targetIdx = pickValidTargetIndex(giver);
+        if (targetIdx === -1) {
+          setFeedback('Siyahıda səndən başqa uyğun ad qalmayıb. İştirakçılar bölməsindən yoxla.');
+          return;
+        }
+
+        // Start spinning animation
+        isSpinning = true;
+        updateControlsState();
+
+        const names = state.availableNames;
+        const count = names.length;
+        const slice = (Math.PI * 2) / count;
+        const winnerName = names[targetIdx];
+
+        // Choose a random spot inside the target slice (avoiding edges)
+        const sliceOffset = (0.2 + Math.random() * 0.6) * slice;
+        const targetMod = ((-Math.PI / 2 - (targetIdx * slice + sliceOffset)) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+        const currentMod = ((currentAngle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+        let delta = targetMod - currentMod;
+        if (delta <= 0) delta += Math.PI * 2;
+
+        const fullSpins = (5 + Math.floor(Math.random() * 3)) * Math.PI * 2;
+        const startAngle = currentAngle;
+        const endAngle = startAngle + fullSpins + delta;
+        const duration = 4800; // ms
+        const startTime = performance.now();
+
+        if (animFrameId) cancelAnimationFrame(animFrameId);
+        lastPointerIndex = getPointerSliceIndex(currentAngle, count);
+
+        const pointerEl = $('wheelPointer');
+
+        function easeOutQuint(t) {
+          return 1 - Math.pow(1 - t, 5);
+        }
+
+        function animate(now) {
+          const elapsed = now - startTime;
+          const progress = Math.min(elapsed / duration, 1);
+          const eased = easeOutQuint(progress);
+          currentAngle = startAngle + (endAngle - startAngle) * eased;
+
+          drawWheel();
+
+          // Pointer bounce & tick sound on slice boundary
+          const idx = getPointerSliceIndex(currentAngle, count);
+          if (idx !== lastPointerIndex) {
+            lastPointerIndex = idx;
+            playTickSound();
+            pointerEl.style.transform = 'translateX(-50%) rotate(-18deg)';
+            setTimeout(() => {
+              pointerEl.style.transform = 'translateX(-50%) rotate(0deg)';
+            }, 65);
+          }
+
+          if (progress < 1) {
+            animFrameId = requestAnimationFrame(animate);
+          } else {
+            isSpinning = false;
+            pointerEl.style.transform = 'translateX(-50%) rotate(0deg)';
+            completeSpin(giver, winnerName, targetIdx);
+          }
+        }
+
+        animFrameId = requestAnimationFrame(animate);
+      }
+
+      function completeSpin(giver, receiver, removeIndex) {
+        // Save record & remove drawn name immediately so state is safe even on refresh
+        const record = {
+          id: 'h_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+          giver,
+          receiver,
+          timestamp: Date.now()
+        };
+
+        state.history.push(record);
+        state.availableNames.splice(removeIndex, 1);
+        latestResult = record;
+        saveState(true);
+
+        // Celebration effects
+        playWinChime();
+        if (typeof window.confetti === 'function') {
+          window.confetti({
+            particleCount: 110,
+            spread: 80,
+            origin: { y: 0.58 },
+            colors: ['#ef4444', '#fbbf24', '#10b981', '#fef3c7', '#ffffff']
+          });
+          setTimeout(() => {
+            window.confetti({
+              particleCount: 60,
+              angle: 60,
+              spread: 60,
+              origin: { x: 0.1, y: 0.65 },
+              colors: ['#ef4444', '#fbbf24', '#10b981']
+            });
+            window.confetti({
+              particleCount: 60,
+              angle: 120,
+              spread: 60,
+              origin: { x: 0.9, y: 0.65 },
+              colors: ['#ef4444', '#fbbf24', '#10b981']
+            });
+          }, 260);
+        }
+
+        // Show reveal modal
+        $('revealSubtitle').textContent = `Təbriklər, ${giver}!`;
+        $('revealWinnerName').textContent = receiver;
+        $('revealModal').classList.add('open');
+
+        renderAll();
+      }
+
+      function updateControlsState() {
+        const spinBtn = $('spinBtn');
+        const spinText = $('spinBtnText');
+        const spinIcon = $('spinBtnIcon');
+        const centerBtn = $('wheelCenterBtn');
+        const nameInput = $('playerNameInput');
+
+        if (isSpinning) {
+          spinBtn.disabled = true;
+          centerBtn.disabled = true;
+          nameInput.disabled = true;
+          spinText.textContent = 'Çarx fırlanır...';
+          spinIcon.classList.add('animate-spin');
+        } else {
+          spinBtn.disabled = state.availableNames.length === 0;
+          centerBtn.disabled = state.availableNames.length === 0;
+          nameInput.disabled = false;
+          spinText.textContent = state.availableNames.length === 0 ? 'Oyun Tamamlandı 🎉' : 'Çarxı Fırlat!';
+          spinIcon.classList.remove('animate-spin');
+        }
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function renderAll() {
+        const total = state.allNames.length;
+        const remaining = state.availableNames.length;
+        const done = state.history.length;
+        const pct = total > 0 ? Math.min(100, Math.round(((total - remaining) / total) * 100)) : 0;
+
+        // Badges & progress
+        $('badgeRemaining').textContent = String(remaining);
+        $('badgeHistory').textContent = String(done);
+        $('poolCountLabel').textContent = `${remaining} nəfər`;
+        $('totalPlayersLabel').textContent = `${total} nəfər`;
+        $('progressBar').style.width = `${pct}%`;
+
+        if (total === 0) {
+          $('statusSummary').textContent = 'Hələ iştirakçı əlavə edilməyib.';
+        } else if (remaining === 0) {
+          $('statusSummary').textContent = `Hamı püşk çəkdi! Cəmi ${done} cütlük hazırdır. 🎄`;
+        } else {
+          $('statusSummary').textContent = `${total} iştirakçıdan ${remaining} ad çarxda qalıb (${pct}% tamamlanıb).`;
+        }
+
+        // Suggestions & quick-pick chips for people who haven't spun yet
+        const spunSet = new Set(state.history.map((h) => h.giver.toLocaleLowerCase('az')));
+        const pendingGivers = state.allNames.filter((n) => !spunSet.has(n.toLocaleLowerCase('az')));
+
+        $('playerSuggestions').innerHTML = pendingGivers
+          .map((n) => `<option value="${escapeHtml(n)}"></option>`)
+          .join('');
+
+        const quickContainer = $('quickPickContainer');
+        const quickChips = $('quickPickChips');
+        if (pendingGivers.length === 0) {
+          quickContainer.classList.add('hidden');
+        } else {
+          quickContainer.classList.remove('hidden');
+          quickChips.innerHTML = pendingGivers
+            .map((n) => `
+              <button type="button" data-quick-name="${escapeHtml(n)}" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-emerald-950/80 hover:bg-amber-400/20 text-emerald-100 hover:text-amber-200 border border-emerald-700/60 hover:border-amber-400/50 transition cursor-pointer">
+                ${escapeHtml(n)}
+              </button>
+            `)
+            .join('');
+        }
+
+        // Remaining pool chips
+        const poolChips = $('wheelPoolChips');
+        if (remaining === 0) {
+          poolChips.innerHTML = '<span class="text-xs text-amber-200/80">Bütün adlar artıq çıxarılıb və silinib.</span>';
+        } else {
+          poolChips.innerHTML = state.availableNames
+            .map((n, i) => {
+              const p = WHEEL_PALETTE[i % WHEEL_PALETTE.length];
+              return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border border-amber-300/25" style="background:${p.fill}cc;color:${p.text}">${escapeHtml(n)}</span>`;
+            })
+            .join('');
+        }
+
+        // Participants management list
+        const partList = $('participantsList');
+        if (total === 0) {
+          partList.innerHTML = '<p class="text-sm text-emerald-200/60 text-center py-8">Siyahı boşdur. Sol tərəfdən ad əlavə et.</p>';
+        } else {
+          partList.innerHTML = state.allNames
+            .map((n) => {
+              const inPool = state.availableNames.some((x) => sameName(x, n));
+              const hasSpun = spunSet.has(n.toLocaleLowerCase('az'));
+              const isEditing = editingName !== null && sameName(editingName, n);
+              if (isEditing) {
+                return `
+                  <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-emerald-900/75 border border-amber-400/60">
+                    <input
+                      type="text"
+                      data-edit-input="${escapeHtml(n)}"
+                      value="${escapeHtml(n)}"
+                      class="flex-1 min-w-0 px-3 py-1.5 rounded-lg bg-emerald-950/90 border border-amber-300/40 text-amber-50 text-sm focus:outline-none focus:border-amber-400"
+                    />
+                    <div class="flex items-center gap-1 shrink-0">
+                      <button type="button" data-save-edit="${escapeHtml(n)}" class="px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-emerald-950 text-xs font-semibold transition cursor-pointer" title="Yadda saxla">
+                        Saxla
+                      </button>
+                      <button type="button" data-cancel-edit class="p-1.5 rounded-lg text-emerald-200/80 hover:text-white hover:bg-emerald-800/80 transition cursor-pointer" title="Ləğv et" aria-label="Ləğv et">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                      </button>
+                    </div>
+                  </div>
+                `;
+              }
+              return `
+                <div class="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl bg-emerald-950/65 border border-emerald-700/40">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <span class="w-2.5 h-2.5 rounded-full shrink-0 ${inPool ? 'bg-amber-400' : 'bg-emerald-500/40'}"></span>
+                    <span class="text-sm font-medium text-amber-50 truncate">${escapeHtml(n)}</span>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    ${hasSpun ? '<span class="text-[11px] px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-200 border border-emerald-400/30">Fırladıb</span>' : ''}
+                    ${inPool
+                      ? '<span class="text-[11px] px-2 py-0.5 rounded-md bg-amber-400/15 text-amber-200 border border-amber-400/30">Çarxdadır</span>'
+                      : '<span class="text-[11px] px-2 py-0.5 rounded-md bg-red-500/15 text-red-200 border border-red-400/30">Çıxarılıb</span>'
+                    }
+                    <button type="button" data-edit-name="${escapeHtml(n)}" class="p-1.5 rounded-lg text-amber-200/75 hover:text-amber-300 hover:bg-amber-500/15 transition cursor-pointer" title="Adı dəyiş" aria-label="${escapeHtml(n)} adını dəyiş">
+                      <i data-lucide="pencil" class="w-4 h-4"></i>
+                    </button>
+                    <button type="button" data-remove-name="${escapeHtml(n)}" class="p-1.5 rounded-lg text-emerald-300/60 hover:text-red-300 hover:bg-red-950/70 transition cursor-pointer" title="Sil" aria-label="${escapeHtml(n)} adını sil">
+                      <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                  </div>
+                </div>
+              `;
+            })
+            .join('');
+        }
+
+        // History list (spoiler-protected)
+        const histList = $('historyList');
+        if (done === 0) {
+          histList.innerHTML = '<p class="text-sm text-emerald-200/60 text-center py-10">Hələ heç kim çarxı fırlatmayıb.</p>';
+        } else {
+          histList.innerHTML = state.history
+            .slice()
+            .reverse()
+            .map((h) => {
+              const visible = allSpoilersVisible || revealedIds.has(h.id);
+              const dt = new Date(h.timestamp);
+              const timeStr = isNaN(dt.getTime())
+                ? ''
+                : dt.toLocaleTimeString('az-AZ', { hour: '2-digit', minute: '2-digit' });
+              return `
+                <div class="flex items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-emerald-950/70 border border-emerald-700/45">
+                  <div class="flex items-center gap-2 sm:gap-3 flex-wrap min-w-0">
+                    <span class="font-semibold text-amber-100 text-sm">${escapeHtml(h.giver)}</span>
+                    <span class="text-amber-400 text-xs">➔</span>
+                    <span class="font-semibold text-emerald-300 text-sm ${visible ? '' : 'spoiler-blur'}">${escapeHtml(h.receiver)}</span>
+                    ${timeStr ? `<span class="text-[11px] text-emerald-300/50">${timeStr}</span>` : ''}
+                  </div>
+                  <button type="button" data-toggle-spoiler="${escapeHtml(h.id)}" class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-900/70 hover:bg-emerald-800 text-amber-200 border border-amber-400/25 text-xs transition cursor-pointer">
+                    <i data-lucide="${visible ? 'eye-off' : 'eye'}" class="w-3.5 h-3.5"></i>
+                    <span>${visible ? 'Gizlət' : 'Göstər'}</span>
+                  </button>
+                </div>
+              `;
+            })
+            .join('');
+        }
+
+        $('toggleAllSpoilersText').textContent = allSpoilersVisible ? 'Hamısını Gizlət' : 'Hamısını Göstər';
+
+        // Sound icon state
+        $('soundIconOn').classList.toggle('hidden', !state.soundEnabled);
+        $('soundIconOff').classList.toggle('hidden', state.soundEnabled);
+
+        updateControlsState();
+        drawWheel();
+
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+          window.lucide.createIcons();
+        }
+        if (editingName !== null) {
+          const activeInput = partList.querySelector('[data-edit-input]');
+          if (activeInput) {
+            activeInput.focus();
+            activeInput.select();
+          }
+        }
+      }
+
+      // Add names helper
+      function addNames(rawNames) {
+        let added = 0;
+        for (const raw of rawNames) {
+          const clean = normalizeName(raw);
+          if (!clean) continue;
+          const exists = state.allNames.some((n) => sameName(n, clean));
+          if (!exists) {
+            state.allNames.push(clean);
+            state.availableNames.push(clean);
+            added++;
+          }
+        }
+        if (added > 0) {
+          saveState(true);
+          renderAll();
+          showToast(`${added} yeni iştirakçı əlavə edildi!`, 'success');
+        } else {
+          showToast('Yeni ad tapılmadı (boş və ya artıq siyahıdadır).', 'info');
+        }
+      }
+
+      // Tabs
+      function switchTab(tabName) {
+        document.querySelectorAll('.tab-btn').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.tab === tabName);
+        });
+        ['wheel', 'participants', 'history'].forEach((t) => {
+          $(`tab-${t}`).classList.toggle('hidden', t !== tabName);
+        });
+        if (tabName === 'wheel') drawWheel();
+      }
+
+      // Event Listeners
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      $('spinBtn').addEventListener('click', handleSpin);
+      $('wheelCenterBtn').addEventListener('click', handleSpin);
+
+      $('playerNameInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          handleSpin();
+        }
+      });
+
+      $('quickPickChips').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-quick-name]');
+        if (!btn) return;
+        $('playerNameInput').value = btn.dataset.quickName;
+        setFeedback('');
+        $('playerNameInput').focus();
+      });
+
+      $('soundToggleBtn').addEventListener('click', () => {
+        state.soundEnabled = !state.soundEnabled;
+        saveState(false);
+        renderAll();
+        showToast(state.soundEnabled ? 'Səs açıldı' : 'Səs bağlandı', 'info');
+      });
+
+      $('shareLinkBtn').addEventListener('click', () => {
+        const url = buildShareableUrl();
+        copyText(url, isServerEnabled() ? 'Qısa canlı oyun linki kopyalandı!' : 'Yenilənmiş oyun linki kopyalandı!');
+      });
+
+      $('addSingleForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const input = $('newNameInput');
+        addNames([input.value]);
+        input.value = '';
+      });
+
+      $('addBulkBtn').addEventListener('click', () => {
+        const ta = $('bulkNamesInput');
+        const list = ta.value.split(/[\n,;]+/);
+        addNames(list);
+        ta.value = '';
+      });
+
+      $('loadSampleBtn').addEventListener('click', () => {
+        openConfirm(
+          'Nümunə siyahı yüklənsin?',
+          'Mövcud siyahı və tarixçə nümunə adlarla əvəz olunacaq.',
+          () => {
+            state.allNames = [...DEFAULT_NAMES];
+            state.availableNames = [...DEFAULT_NAMES];
+            state.history = [];
+            revealedIds.clear();
+            allSpoilersVisible = false;
+            saveState(true);
+            renderAll();
+            showToast('Nümunə siyahı yükləndi!', 'success');
+          }
+        );
+      });
+
+      $('resetGameBtn').addEventListener('click', () => {
+        openConfirm(
+          'Püşkü sıfırlamaq istəyirsən?',
+          'Bütün adlar yenidən çarxa qayıdacaq və tarixçə təmizlənəcək.',
+          () => {
+            state.availableNames = [...state.allNames];
+            state.history = [];
+            revealedIds.clear();
+            allSpoilersVisible = false;
+            saveState(true);
+            renderAll();
+            showToast('Oyun sıfırlandı! Hamı yenidən fırlada bilər.', 'success');
+          }
+        );
+      });
+
+      $('clearAllBtn').addEventListener('click', () => {
+        openConfirm(
+          'Bütün siyahı silinsin?',
+          'Bütün iştirakçılar və tarixçə tamamilə təmizlənəcək.',
+          () => {
+            state.allNames = [];
+            state.availableNames = [];
+            state.history = [];
+            revealedIds.clear();
+            allSpoilersVisible = false;
+            saveState(true);
+            renderAll();
+            showToast('Siyahı təmizləndi.', 'info');
+          }
+        );
+      });
+
+      function renameParticipant(oldName, rawNewName) {
+        const clean = normalizeName(rawNewName);
+        if (!clean) {
+          showToast('Ad boş ola bilməz.', 'error');
+          return;
+        }
+        const duplicate = state.allNames.some((n) => !sameName(n, oldName) && sameName(n, clean));
+        if (duplicate) {
+          showToast('Bu ad artıq siyahıdadır.', 'error');
+          return;
+        }
+        state.allNames = state.allNames.map((n) => (sameName(n, oldName) ? clean : n));
+        state.availableNames = state.availableNames.map((n) => (sameName(n, oldName) ? clean : n));
+        state.history = state.history.map((h) => ({
+          ...h,
+          giver: sameName(h.giver, oldName) ? clean : h.giver,
+          receiver: sameName(h.receiver, oldName) ? clean : h.receiver
+        }));
+        editingName = null;
+        saveState(true);
+        renderAll();
+        showToast(`“${oldName}” adı “${clean}” olaraq dəyişdirildi.`, 'success');
+      }
+
+      $('participantsList').addEventListener('click', (e) => {
+        const editBtn = e.target.closest('[data-edit-name]');
+        if (editBtn) {
+          editingName = editBtn.dataset.editName;
+          renderAll();
+          return;
+        }
+
+        const cancelBtn = e.target.closest('[data-cancel-edit]');
+        if (cancelBtn) {
+          editingName = null;
+          renderAll();
+          return;
+        }
+
+        const saveBtn = e.target.closest('[data-save-edit]');
+        if (saveBtn) {
+          const oldName = saveBtn.dataset.saveEdit;
+          const input = $('participantsList').querySelector('[data-edit-input]');
+          if (input) renameParticipant(oldName, input.value);
+          return;
+        }
+
+        const btn = e.target.closest('[data-remove-name]');
+        if (!btn) return;
+        const target = btn.dataset.removeName;
+        if (editingName && sameName(editingName, target)) editingName = null;
+        state.allNames = state.allNames.filter((n) => !sameName(n, target));
+        state.availableNames = state.availableNames.filter((n) => !sameName(n, target));
+        saveState(true);
+        renderAll();
+        showToast(`${target} siyahıdan silindi.`, 'info');
+      });
+
+      $('participantsList').addEventListener('keydown', (e) => {
+        const input = e.target.closest('[data-edit-input]');
+        if (!input) return;
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          renameParticipant(input.dataset.editInput, input.value);
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          editingName = null;
+          renderAll();
+        }
+      });
+
+      $('historyList').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-toggle-spoiler]');
+        if (!btn) return;
+        const id = btn.dataset.toggleSpoiler;
+        if (revealedIds.has(id)) {
+          revealedIds.delete(id);
+        } else {
+          revealedIds.add(id);
+        }
+        renderAll();
+      });
+
+      $('toggleAllSpoilersBtn').addEventListener('click', () => {
+        allSpoilersVisible = !allSpoilersVisible;
+        if (!allSpoilersVisible) revealedIds.clear();
+        renderAll();
+      });
+
+      $('exportJsonBtn').addEventListener('click', () => {
+        try {
+          const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'gizli-saxta-baba-netice.json';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          URL.revokeObjectURL(url);
+          showToast('JSON faylı yükləndi!', 'success');
+        } catch (e) {
+          showToast('Yükləmə alınmadı.', 'error');
+        }
+      });
+
+      // Reveal Modal Actions
+      $('copyResultBtn').addEventListener('click', () => {
+        if (!latestResult) return;
+        const msg = `🎅 Gizli Şaxta Baba\n${latestResult.giver}, sənin hədiyyə alacağın şəxs: ${latestResult.receiver} 🎁`;
+        copyText(msg, 'Nəticə kopyalandı!');
+      });
+
+      $('copyNextLinkBtn').addEventListener('click', () => {
+        const url = buildShareableUrl();
+        copyText(url, isServerEnabled() ? 'Qısa canlı oyun linki kopyalandı!' : 'Yenilənmiş link kopyalandı!');
+      });
+
+      $('closeRevealBtn').addEventListener('click', () => {
+        $('revealModal').classList.remove('open');
+        $('playerNameInput').value = '';
+        setFeedback('');
+      });
+
+      // Confirm Modal Actions
+      $('confirmCancelBtn').addEventListener('click', closeConfirm);
+      $('confirmOkBtn').addEventListener('click', () => {
+        if (typeof confirmAction === 'function') confirmAction();
+        closeConfirm();
+      });
+
+      function applyAdminUI() {
+        document.querySelectorAll('.admin-only').forEach((el) => {
+          el.classList.toggle('hidden', !isAdmin);
+        });
+        const serverBtn = $('serverSettingsBtn');
+        if (serverBtn) serverBtn.classList.toggle('hidden', !isAdmin);
+
+        const iconLocked = $('adminIconLocked');
+        const iconUnlocked = $('adminIconUnlocked');
+        const label = $('adminBtnLabel');
+        const toggleBtn = $('adminToggleBtn');
+
+        if (iconLocked) iconLocked.classList.toggle('hidden', isAdmin);
+        if (iconUnlocked) iconUnlocked.classList.toggle('hidden', !isAdmin);
+        if (label) label.textContent = isAdmin ? 'Admin (Çıx)' : 'Admin';
+        if (toggleBtn) {
+          toggleBtn.className = isAdmin
+            ? 'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-400/60 transition cursor-pointer'
+            : 'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-emerald-950/75 hover:bg-emerald-900/80 text-amber-200 border border-amber-400/35 transition cursor-pointer';
+        }
+
+        if (!isAdmin) {
+          switchTab('wheel');
+        }
+      }
+
+      // Admin Modal Actions
+      $('adminToggleBtn').addEventListener('click', () => {
+        if (isAdmin) {
+          isAdmin = false;
+          try { sessionStorage.removeItem('gizli_saxta_baba_admin'); } catch (e) {}
+          applyAdminUI();
+          showToast('Admin rejimindən çıxıldı.', 'info');
+          return;
+        }
+        $('adminPinInput').value = '';
+        $('adminPinError').classList.add('hidden');
+        $('adminModal').classList.add('open');
+        setTimeout(() => $('adminPinInput').focus(), 80);
+      });
+
+      $('closeAdminModalBtn').addEventListener('click', () => {
+        $('adminModal').classList.remove('open');
+      });
+
+      $('adminPinForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const entered = $('adminPinInput').value.trim();
+        if (entered === ADMIN_PIN) {
+          isAdmin = true;
+          try { sessionStorage.setItem('gizli_saxta_baba_admin', '1'); } catch (e) {}
+          $('adminModal').classList.remove('open');
+          applyAdminUI();
+          showToast('Admin rejimi açıldı! İştirakçılar və Tarixçə aktivdir.', 'success');
+        } else {
+          $('adminPinError').classList.remove('hidden');
+          $('adminPinInput').select();
+        }
+      });
+
+      // Server Modal Actions
+      $('serverSettingsBtn').addEventListener('click', () => {
+        $('firebaseUrlInput').value = serverConfig.dbUrl || '';
+        $('roomIdInput').value = serverConfig.roomId || DEFAULT_ROOM_ID;
+        updateServerBadge();
+        $('serverModal').classList.add('open');
+      });
+
+      $('closeServerModalBtn').addEventListener('click', () => {
+        $('serverModal').classList.remove('open');
+      });
+
+      $('connectServerBtn').addEventListener('click', async () => {
+        const url = sanitizeDbUrl($('firebaseUrlInput').value);
+        const room = sanitizeRoomId($('roomIdInput').value);
+        if (!url || !/^https:\/\//i.test(url)) {
+          showToast('Zəhmət olmasa düzgün https:// Firebase URL yaz.', 'error');
+          return;
+        }
+        serverConfig.dbUrl = url;
+        serverConfig.roomId = room;
+        saveServerConfig();
+        updateServerBadge();
+        const ok = await pullStateFromServer(false);
+        if (ok) {
+          startPolling();
+          saveState(false);
+          $('serverModal').classList.remove('open');
+          showToast(`"${room}" otağına qoşuldun! Canlı sinxron aktivdir.`, 'success');
+        }
+      });
+
+      $('disconnectServerBtn').addEventListener('click', () => {
+        serverConfig.dbUrl = '';
+        saveServerConfig();
+        startPolling();
+        updateServerBadge();
+        showToast('Server bağlantısı kəsildi (lokal rejim).', 'info');
+      });
+
+      // Init
+      buildGarland();
+      buildWheelLights();
+      initSnow();
+      loadServerConfig();
+      loadState();
+      updateServerBadge();
+      applyAdminUI();
+      renderAll();
+      if (isServerEnabled()) {
+        pullStateFromServer(true);
+        startPolling();
+      }
+    })();
+  </script>
+</body>
+</html>
